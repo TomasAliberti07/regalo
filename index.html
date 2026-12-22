@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para vos</title>
+  <style>
+    :root {
+      --bg-1: #5b3c88;
+      --bg-2: #7e57c2;
+      --bg-3: #4a2e73;
+      --card: rgba(255, 255, 255, 0.96);
+      --ink: #3b2730;
+      --pink: #ff5c93;
+      --pink-soft: #f3e5ff;
+      --blue-soft: #e6deff;
+      --purple-accent: #7e57c2;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      overflow-x: hidden;
+      overflow-y: auto;
+      background-color: #5b3c88;
+      background-image: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3));
+      background-size: 240% 240%;
+      animation: bgShift 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes bgShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 60% 100%; }
+      100% { background-position: 100% 20%; }
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid rgba(235, 218, 255, 0.9);
+      border-radius: 28px;
+      padding: 26px 22px 28px;
+      box-shadow: 0 22px 55px rgba(24, 10, 48, 0.38);
+      text-align: center;
+    }
+
+    .scene { display: none; animation: fadeIn 0.45s ease; }
+    .scene.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .bubble {
+      position: relative;
+      background: var(--pink-soft);
+      border: 1px solid rgba(126, 87, 194, 0.22);
+      border-radius: 20px;
+      padding: 16px 18px;
+      font-size: 1rem;
+      line-height: 1.45;
+      margin-bottom: 20px;
+      color: #36224d;
+    }
+
+    .bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 10px 10px 0;
+      border-style: solid;
+      border-color: var(--pink-soft) transparent transparent;
+    }
+
+    .stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      min-height: 158px;
+      margin: 6px 0 8px;
+    }
+
+    .float-slow { animation: floatSlow 3.4s ease-in-out infinite; }
+    .float-slow-delay { animation: floatSlow 3.4s ease-in-out 0.7s infinite; }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .heart-beat {
+      transform-origin: center;
+      animation: heartBeat 1.25s ease-in-out infinite;
+    }
+
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      30% { transform: scale(1.18); }
+      55% { transform: scale(0.96); }
+      75% { transform: scale(1.1); }
+    }
+
+    .duo-stage {
+      background: linear-gradient(180deg, #f7efff 0%, var(--blue-soft) 100%);
+      border: 1px solid rgba(126, 87, 194, 0.18);
+      border-radius: 22px;
+      padding: 14px 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .lily-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 6px 0 10px;
+    }
+
+    .lily-text {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 16px;
+      fill: #4b2366;
+    }
+
+    .love-line {
+      margin: 8px 0 3px;
+      font-size: 1.48rem;
+      font-weight: 700;
+      color: #c2256b;
+      letter-spacing: -0.01em;
+    }
+
+    .lyric {
+      margin: 0;
+      font-style: italic;
+      font-size: 1.02rem;
+      color: #5b4375;
+      font-weight: 500;
+    }
+
+    .sign-off {
+      margin: 16px 0 0;
+      padding-top: 12px;
+      border-top: 1px solid rgba(126, 87, 194, 0.22);
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: #36224d;
+    }
+
+    .btn {
+      margin-top: 16px;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(135deg, var(--purple-accent), var(--pink));
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(91, 60, 136, 0.32);
+      transition: transform 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(1px); }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+
+  <main class="card">
+    <!-- Escena 1 -->
+    <section id="scene-1" class="scene active">
+      <div class="bubble">
+        Hola, me contaron que yo soy tu personaje favorito y esta persona me dijo que te extraña mucho.
+      </div>
+
+      <div class="stage">
+        <svg class="float-slow" width="150" height="150" viewBox="0 0 160 160" role="img" aria-label="Hello Kitty">
+          <ellipse cx="80" cy="96" rx="56" ry="44" fill="#ffffff" stroke="#3b2730" stroke-width="4" />
+          <path d="M34 66 L26 30 L60 52 Z" fill="#ffffff" stroke="#3b2730" stroke-width="4" stroke-linejoin="round" />
+          <path d="M126 66 L134 30 L100 52 Z" fill="#ffffff" stroke="#3b2730" stroke-width="4" stroke-linejoin="round" />
+          <circle cx="114" cy="52" r="9" fill="#ff4d88" stroke="#3b2730" stroke-width="3.5" />
+          <ellipse cx="96" cy="48" rx="14" ry="10" transform="rotate(-18 96 48)" fill="#ff5c93" stroke="#3b2730" stroke-width="3.5" />
+          <ellipse cx="132" cy="56" rx="14" ry="10" transform="rotate(18 132 56)" fill="#ff5c93" stroke="#3b2730" stroke-width="3.5" />
+          <ellipse cx="56" cy="98" rx="5.5" ry="8" fill="#3b2730" />
+          <ellipse cx="104" cy="98" rx="5.5" ry="8" fill="#3b2730" />
+          <ellipse cx="80" cy="107" rx="8" ry="5.5" fill="#ffd166" stroke="#3b2730" stroke-width="3" />
+          <line x1="16" y1="90" x2="38" y2="95" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+          <line x1="16" y1="106" x2="38" y2="105" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+          <line x1="144" y1="90" x2="122" y2="95" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+          <line x1="144" y1="106" x2="122" y2="105" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+        </svg>
+      </div>
+
+      <button class="btn" id="next-1-btn" type="button">Siguiente</button>
+    </section>
+
+    <!-- Escena 2 -->
+    <section id="scene-2" class="scene">
+      <div class="bubble">
+        Esta persona tambien me dijo que le gustas mucho e hizo esto para mostrartelo, espero que te guste ❤️
+      </div>
+
+      <div class="stage">
+        <svg class="float-slow" width="150" height="150" viewBox="0 0 160 160" role="img" aria-label="Hello Kitty">
+          <ellipse cx="80" cy="96" rx="56" ry="44" fill="#ffffff" stroke="#3b2730" stroke-width="4" />
+          <path d="M34 66 L26 30 L60 52 Z" fill="#ffffff" stroke="#3b2730" stroke-width="4" stroke-linejoin="round" />
+          <path d="M126 66 L134 30 L100 52 Z" fill="#ffffff" stroke="#3b2730" stroke-width="4" stroke-linejoin="round" />
+          <circle cx="114" cy="52" r="9" fill="#ff4d88" stroke="#3b2730" stroke-width="3.5" />
+          <ellipse cx="96" cy="48" rx="14" ry="10" transform="rotate(-18 96 48)" fill="#ff5c93" stroke="#3b2730" stroke-width="3.5" />
+          <ellipse cx="132" cy="56" rx="14" ry="10" transform="rotate(18 132 56)" fill="#ff5c93" stroke="#3b2730" stroke-width="3.5" />
+          <ellipse cx="56" cy="98" rx="5.5" ry="8" fill="#3b2730" />
+          <ellipse cx="104" cy="98" rx="5.5" ry="8" fill="#3b2730" />
+          <ellipse cx="80" cy="107" rx="8" ry="5.5" fill="#ffd166" stroke="#3b2730" stroke-width="3" />
+          <line x1="16" y1="90" x2="38" y2="95" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+          <line x1="16" y1="106" x2="38" y2="105" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+          <line x1="144" y1="90" x2="122" y2="95" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+          <line x1="144" y1="106" x2="122" y2="105" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+        </svg>
+      </div>
+
+      <button class="btn" id="next-2-btn" type="button">Siguiente</button>
+    </section>
+
+    <!-- Escena 3 (Tarjeta final integrada) -->
+    <section id="scene-3" class="scene">
+      <div class="duo-stage">
+        <div class="stage" style="min-height: 112px; margin: 0;">
+          <svg class="float-slow" width="110" height="110" viewBox="0 0 160 160" role="img" aria-label="Hello Kitty">
+            <ellipse cx="80" cy="96" rx="56" ry="44" fill="#ffffff" stroke="#3b2730" stroke-width="4" />
+            <path d="M34 66 L26 30 L60 52 Z" fill="#ffffff" stroke="#3b2730" stroke-width="4" stroke-linejoin="round" />
+            <path d="M126 66 L134 30 L100 52 Z" fill="#ffffff" stroke="#3b2730" stroke-width="4" stroke-linejoin="round" />
+            <circle cx="114" cy="52" r="9" fill="#ff4d88" stroke="#3b2730" stroke-width="3.5" />
+            <ellipse cx="96" cy="48" rx="14" ry="10" transform="rotate(-18 96 48)" fill="#ff5c93" stroke="#3b2730" stroke-width="3.5" />
+            <ellipse cx="132" cy="56" rx="14" ry="10" transform="rotate(18 132 56)" fill="#ff5c93" stroke="#3b2730" stroke-width="3.5" />
+            <ellipse cx="56" cy="98" rx="5.5" ry="8" fill="#3b2730" />
+            <ellipse cx="104" cy="98" rx="5.5" ry="8" fill="#3b2730" />
+            <ellipse cx="80" cy="107" rx="8" ry="5.5" fill="#ffd166" stroke="#3b2730" stroke-width="3" />
+            <line x1="16" y1="90" x2="38" y2="95" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+            <line x1="16" y1="106" x2="38" y2="105" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+            <line x1="144" y1="90" x2="122" y2="95" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+            <line x1="144" y1="106" x2="122" y2="105" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+          </svg>
+
+          <svg class="heart-beat" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M16 28 C16 28 3 19.5 3 11.5 C3 7.5 6.2 4.5 10 4.5 C12.8 4.5 15 6.1 16 8.2 C17 6.1 19.2 4.5 22 4.5 C25.8 4.5 29 7.5 29 11.5 C29 19.5 16 28 16 28 Z" fill="#ff4d88" />
+          </svg>
+
+          <svg class="float-slow-delay" width="110" height="110" viewBox="0 0 160 160" role="img" aria-label="Dear Daniel">
+            <ellipse cx="80" cy="96" rx="56" ry="44" fill="#ffffff" stroke="#3b2730" stroke-width="4" />
+            <path d="M34 66 L26 30 L60 52 Z" fill="#ffffff" stroke="#3b2730" stroke-width="4" stroke-linejoin="round" />
+            <path d="M126 66 L134 30 L100 52 Z" fill="#ffffff" stroke="#3b2730" stroke-width="4" stroke-linejoin="round" />
+            <path d="M48 64 Q80 34 112 64 Z" fill="#4da3ff" stroke="#3b2730" stroke-width="3.5" stroke-linejoin="round" />
+            <ellipse cx="56" cy="98" rx="5.5" ry="8" fill="#3b2730" />
+            <ellipse cx="104" cy="98" rx="5.5" ry="8" fill="#3b2730" />
+            <ellipse cx="80" cy="107" rx="8" ry="5.5" fill="#ffd166" stroke="#3b2730" stroke-width="3" />
+            <polygon points="80,136 69,147 80,144 91,147" fill="#4da3ff" stroke="#3b2730" stroke-width="3" stroke-linejoin="round" />
+            <line x1="16" y1="90" x2="38" y2="95" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+            <line x1="16" y1="106" x2="38" y2="105" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+            <line x1="144" y1="90" x2="122" y2="95" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+            <line x1="144" y1="106" x2="122" y2="105" stroke="#3b2730" stroke-width="3.5" stroke-linecap="round" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="lily-wrap">
+        <svg id="lily-heart-svg" class="float-slow" width="248" height="218" viewBox="0 0 300 270" role="img" aria-label="Corazón hecho de lirios con el texto Esperando a tu regreso">
+          <ellipse cx="76" cy="120" rx="22" ry="10" transform="rotate(-35 76 120)" fill="#9ad1a6" opacity="0.65" />
+          <ellipse cx="224" cy="120" rx="22" ry="10" transform="rotate(35 224 120)" fill="#9ad1a6" opacity="0.65" />
+          <ellipse cx="150" cy="242" rx="24" ry="10" fill="#8bc498" opacity="0.65" />
+
+          <path d="M150 232 C150 232 52 164 52 94 C52 56 82 32 114 32 C132 32 144 41 150 56 C156 41 168 32 186 32 C218 32 248 56 248 94 C248 164 150 232 150 232 Z" fill="#fff9fc" stroke="#d5b3f2" stroke-width="2.5" />
+
+          <g id="lilies-layer"></g>
+
+          <text x="150" y="118" text-anchor="middle" class="lily-text">Esperando</text>
+          <text x="150" y="140" text-anchor="middle" class="lily-text">a tu regreso</text>
+        </svg>
+      </div>
+
+      <p class="love-line">Me encantas</p>
+      <p class="lyric">“Baby, I love your way every day”</p>
+      <p class="sign-off">Atentamente: Tomi ❤️</p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const scenes = [
+        document.getElementById("scene-1"),
+        document.getElementById("scene-2"),
+        document.getElementById("scene-3")
+      ];
+
+      function showScene(index) {
+        scenes.forEach((s, i) => {
+          if (s) s.classList.toggle("active", i === index);
+        });
+        burstHearts();
+      }
+
+      const btn1 = document.getElementById("next-1-btn");
+      const btn2 = document.getElementById("next-2-btn");
+      if (btn1) btn1.addEventListener("click", () => showScene(1));
+      if (btn2) btn2.addEventListener("click", () => showScene(2));
+
+      const liliesLayer = document.getElementById("lilies-layer");
+      const svgNS = "http://www.w3.org/2000/svg";
+      const lilyCoords = [
+        [150, 56], [112, 46], [188, 46], [76, 68], [224, 68],
+        [56, 108], [244, 108], [76, 152], [224, 152], [110, 190],
+        [190, 190], [150, 224]
+      ];
+
+      function addEl(parent, tag, attrs) {
+        const el = document.createElementNS(svgNS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, v);
+        }
+        parent.appendChild(el);
+        return el;
+      }
+
+      if (liliesLayer) {
+        lilyCoords.forEach(([x, y]) => {
+          const g = addEl(liliesLayer, "g", { transform: `translate(${x}, ${y}) scale(0.9)` });
+          const petals = [
+            ["M0 0 C-10 -22 -22 -26 -28 -14 C-16 -6 -8 0 0 0 Z", "#f8e8ff"],
+            ["M0 0 C10 -22 22 -26 28 -14 C16 -6 8 0 0 0 Z", "#e6c6ff"],
+            ["M0 0 C-26 -8 -32 6 -18 16 C-8 10 -4 5 0 0 Z", "#e6c6ff"],
+            ["M0 0 C26 -8 32 6 18 16 C8 10 4 5 0 0 Z", "#f8e8ff"],
+            ["M0 0 C-14 22 -8 34 6 24 C4 12 2 6 0 0 Z", "#f3d8ff"],
+            ["M0 0 C14 22 8 34 -6 24 C-4 12 -2 6 0 0 Z", "#f3d8ff"]
+          ];
+          petals.forEach(([d, fill]) => {
+            addEl(g, "path", { d, fill, stroke: "#9d6bc4", "stroke-width": "1.8" });
+          });
+          addEl(g, "circle", { cx: "0", cy: "0", r: "4.5", fill: "#f5b82e" });
+          addEl(g, "circle", { cx: "-6", cy: "-5", r: "1.4", fill: "#8b3a2b" });
+          addEl(g, "circle", { cx: "6", cy: "-4", r: "1.4", fill: "#8b3a2b" });
+          addEl(g, "circle", { cx: "2", cy: "7", r: "1.4", fill: "#8b3a2b" });
+        });
+      }
+
+      const canvas = document.getElementById("bg-canvas");
+      const ctx = canvas ? canvas.getContext("2d") : null;
+      let particles = [];
+
+      function resizeCanvas() {
+        if (!canvas) return;
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      function createParticle(burst = false, x = null, y = null) {
+        const w = canvas ? canvas.width : window.innerWidth;
+        const h = canvas ? canvas.height : window.innerHeight;
+        return {
+          x: x ?? Math.random() * w,
+          y: y ?? (burst ? h * 0.65 : Math.random() * h),
+          vx: (Math.random() - 0.5) * (burst ? 3.2 : 0.7),
+          vy: burst ? -(1.8 + Math.random() * 2.8) : -(0.45 + Math.random() * 0.9),
+          size: burst ? 8 + Math.random() * 8 : 6 + Math.random() * 10,
+          alpha: burst ? 0.95 : 0.32 + Math.random() * 0.35,
+          decay: burst ? 0.014 : 0,
+          isHeart: Math.random() > 0.35,
+          color: Math.random() > 0.5 ? "#ff85b3" : "#d8b4fe",
+          rotation: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.03
+        };
+      }
+
+      function drawHeart(p) {
+        const s = p.size * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.6);
+        ctx.bezierCurveTo(-s * 1.4, -s * 0.5, -s * 0.7, -s * 1.6, 0, -s * 0.6);
+        ctx.bezierCurveTo(s * 0.7, -s * 1.6, s * 1.4, -s * 0.5, 0, s * 0.6);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+      }
+
+      function drawStar(p) {
+        const r = p.size * 0.55;
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const angle = (i * Math.PI) / 2;
+          ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+          ctx.lineTo(Math.cos(angle + Math.PI / 4) * (r * 0.32), Math.sin(angle + Math.PI / 4) * (r * 0.32));
+        }
+        ctx.closePath();
+        ctx.fillStyle = "#fde68a";
+        ctx.fill();
+      }
+
+      function animateBg() {
+        if (!ctx || !canvas) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rotation += p.vr;
+
+          if (p.decay > 0) {
+            p.alpha -= p.decay;
+            if (p.alpha <= 0) {
+              particles.splice(i, 1);
+              continue;
+            }
+          } else if (p.y < -30) {
+            p.y = canvas.height + 20;
+            p.x = Math.random() * canvas.width;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          p.isHeart ? drawHeart(p) : drawStar(p);
+          ctx.restore();
+        }
+        requestAnimationFrame(animateBg);
+      }
+
+      function burstHearts() {
+        const card = document.querySelector(".card");
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        for (let i = 0; i < 16; i++) {
+          particles.push(createParticle(true, cx + (Math.random() - 0.5) * 80, cy));
+        }
+      }
+
+      resizeCanvas();
+      particles = Array.from({ length: 28 }, () => createParticle(false));
+      animateBg();
+      window.addEventListener("resize", resizeCanvas);
+    })();
+  </script>
+</body>
+</html>
